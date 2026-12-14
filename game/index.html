@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REMPATARA — Spice-Route Tactics</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#0b1d2a;color:#f3e9d2;font-family:Georgia,'Trebuchet MS',serif;overflow:hidden}
+#app{width:1280px;height:800px;margin:0 auto;background:radial-gradient(1000px 500px at 30% 0,#1d4a5e,#0b1d2a 70%);padding:10px 14px}
+header{display:flex;align-items:center;gap:14px;height:56px}
+h1{font-size:34px;letter-spacing:3px;color:#ffd977;text-shadow:0 2px 0 #7a3b12,0 4px 14px #000}
+h1 small{display:block;font-size:11px;letter-spacing:4px;color:#9fd8d2}
+.pill{background:#123243;border:1px solid #c9973f;border-radius:20px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.pill b{color:#ffd977}#objective{flex:1;text-align:center;color:#ffe9b0;font-style:italic;font-size:14px;line-height:1.25;max-height:44px;overflow:hidden}
+button{background:linear-gradient(#e8a33d,#b8641b);border:1px solid #ffd977;color:#fff8e6;border-radius:9px;padding:8px 14px;font:700 14px Georgia;cursor:pointer;box-shadow:0 3px 0 #6d3510}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:default}
+main{display:flex;gap:12px}canvas{border:3px solid #c9973f;border-radius:12px;box-shadow:0 10px 30px #000a;cursor:pointer;background:#14607a}
+aside{width:368px;height:672px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.card{background:linear-gradient(160deg,#173d52,#0f2a3a);border:1px solid #8a6a35;border-radius:11px;padding:7px 10px;box-shadow:inset 0 1px 0 #ffffff22}
+.card h3{font-size:12px;letter-spacing:2px;color:#9fd8d2;margin-bottom:5px}
+#selName{font-size:19px;color:#ffd977}.bar{height:11px;background:#401d16;border-radius:6px;overflow:hidden;border:1px solid #000}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#57d977,#b7f26d)}
+.stats{display:flex;gap:9px;flex-wrap:wrap;font-size:13px;margin-top:5px}.stats b{color:#ffd977}
+#forecast{min-height:42px;font-size:14px;line-height:1.35}#forecast b{color:#ff9d7a}
+#skills{display:flex;gap:7px}#skills button{flex:1;padding:7px 4px;font-size:12.5px;line-height:1.25}
+#order{display:flex;gap:5px;align-items:center}.face{width:30px;height:30px;flex:0 1 30px;min-width:0;border-radius:50%;display:grid;place-items:center;font-size:16px;border:2px solid #c9973f;background:#27536b}
+.face.foe{background:#5e2430;border-color:#e06a5a}.face.done{opacity:.35}.face.now{box-shadow:0 0 0 3px #ffd977}
+#campaign{display:flex;align-items:center;gap:4px}.node{flex:1;text-align:center;font-size:11px;padding:5px 1px;border-radius:8px;background:#0d2737;border:1px solid #38657d}
+.node.on{background:#7a4a16;border-color:#ffd977;color:#fff}.node.won{background:#1d5c3a}.link{color:#c9973f}
+#shop{display:flex;gap:7px}#shop button{flex:1;font-size:12px;padding:7px 3px;background:linear-gradient(#2e7d6b,#175c4c);border-color:#8fe3c8;box-shadow:0 3px 0 #0b382d}
+#logCard{flex:1;min-height:0;display:flex;flex-direction:column}#log{flex:1;min-height:0;overflow:hidden;font-size:12.5px;line-height:1.4}
+#log div{border-bottom:1px dotted #ffffff22;padding:2px 0}.good{color:#9df0a8}.bad{color:#ff9d8a}.gold{color:#ffd977}
+footer{height:30px;display:flex;justify-content:space-between;align-items:center;color:#a9c8c4;font-size:13px;padding-top:6px}
+#overlay{position:fixed;inset:0;display:none;place-items:center;background:#04121acc;z-index:5}
+.panel{width:640px;background:linear-gradient(160deg,#1b465e,#0d2737);border:3px solid #c9973f;border-radius:18px;padding:28px;text-align:center;box-shadow:0 24px 60px #000}
+.panel h2{font-size:40px;color:#ffd977;letter-spacing:2px}.panel p{margin:12px 0;line-height:1.55;font-size:16px}
+.panel .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.stars{font-size:34px;color:#ffd977;letter-spacing:8px}
+</style></head><body><div id="app">
+<header><h1>REMPATARA<small>SPICE-ROUTE TACTICS</small></h1>
+<div class="pill" id="islePill">🏝️ Isle 1/5</div><div class="pill" id="turnPill">☀️ Turn <b>1</b> · Your move</div>
+<div class="pill" id="goldPill">🪙 <b>120</b> gold</div><div id="objective">Objective: rout the Ashen Corsairs</div>
+<button id="soundBtn">🔊 Sound</button><button id="threatBtn" title="Show every tile corsairs can strike next turn (D)">⚠️ Threat</button><button id="helpBtn">? Help</button><button id="endBtn">End Turn ▶</button></header>
+<main><canvas id="cv" width="868" height="672"></canvas><aside>
+<div class="card"><h3>SELECTED WARDEN</h3><div id="selName">—</div><div class="bar"><i id="hpFill" style="width:80%"></i></div><div class="stats" id="selStats"></div></div>
+<div class="card"><h3>⚔️ DAMAGE FORECAST — hover a foe</h3><div id="forecast">Select a warden: blue tiles are movement, red rings are attack range. Forest &amp; hills grant cover.</div></div>
+<div class="card"><h3>✨ SKILLS <span style="color:#ffd977">(keys 1–2)</span></h3><div id="skills"></div></div>
+<div class="card"><h3>TURN ORDER</h3><div id="order"></div></div>
+<div class="card"><h3>🗺️ CAMPAIGN — 5 ISLES</h3><div id="campaign"></div></div>
+<div class="card"><h3>🪙 RECRUIT &amp; UPGRADE <span style="color:#ffd977">(at the lighthouse)</span></h3><div id="shop"></div></div>
+<div class="card" id="logCard"><h3>📜 BATTLE LOG</h3><div id="log"></div></div>
+</aside></main>
+<footer><span>🖱️ Click warden → blue tile to move → red-ringed foe to attack · right-click / Esc cancels</span><span><b>Tab</b> next warden · <b>E</b> end turn · <b>1</b> skill · <b>D</b> threat zone · 🌲 cover · ⛰️ high ground · 🏘️ village gold</span></footer>
+</div><div id="overlay"><div class="panel" id="panel"></div></div>
+<script>
+"use strict";
+// ===== REMAPATARA: original turn-based tactics on a spice-route archipelago =====
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const COLS=14,ROWS=10,T=62,OX=0,OY=26; // board px: 868 x 646 under a sky strip
+const $=id=>document.getElementById(id);
+let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),key=(x,y)=>x+','+y;
+
+// class table: hp, atk, def, move, range[min,max], icon, colour, skill
+const CLASSES={
+ warden:{name:'Lighthouse Warden',icon:'🛡️',hp:34,atk:11,def:5,mov:4,rng:[1,1],col:'#e8a33d',skill:'Shieldwall',cd:3,desc:'+6 DEF to self & neighbours, 1 turn'},
+ lancer:{name:'Clove Lancer',icon:'🔱',hp:28,atk:13,def:3,mov:6,rng:[1,1],col:'#d95f43',skill:'Piercing Charge',cd:3,desc:'Dash 3 tiles, strike through to the foe behind'},
+ archer:{name:'Nutmeg Archer',icon:'🏹',hp:22,atk:12,def:2,mov:5,rng:[2,3],col:'#57b368',skill:'Volley',cd:3,desc:'Rain arrows on a 3×3 patch at range 2–4'},
+ tide:{name:'Tidecaller',icon:'🌊',hp:24,atk:9,def:3,mov:5,rng:[1,2],col:'#3fa7c4',skill:'Mending Tide',cd:2,desc:'Heal an ally in range 3 for 14 HP'},
+ sage:{name:'Ember Sage',icon:'🔥',hp:20,atk:15,def:1,mov:4,rng:[2,3],col:'#b45fd9',skill:'Meteor',cd:4,desc:'Blast a 3×3 patch, heavy damage, range 2–4'},
+ scout:{name:'Pepper Scout',icon:'🗡️',hp:24,atk:10,def:2,mov:7,rng:[1,1],col:'#e6d34d',skill:'Smoke Dash',cd:2,desc:'Teleport up to 4 tiles, +40% dodge'},
+ raider:{name:'Ashen Raider',icon:'🪓',hp:26,atk:11,def:3,mov:5,rng:[1,1],col:'#8a4a52'},
+ cross:{name:'Ashen Crossbow',icon:'🎯',hp:20,atk:12,def:1,mov:4,rng:[2,3],col:'#6e3a5e'},
+ brute:{name:'Tar Brute',icon:'⚓',hp:44,atk:14,def:5,mov:3,rng:[1,1],col:'#5e4a3a'},
+ hexer:{name:'Cinder Hexer',icon:'☠️',hp:21,atk:14,def:1,mov:4,rng:[2,3],col:'#7a2e2e'},
+ captain:{name:'CAPTAIN CINDER',icon:'👑',hp:58,atk:16,def:6,mov:5,rng:[1,2],col:'#c22e2e'},
+};
+const TERRAIN={'.':{n:'Spice field',cost:1,def:0},s:{n:'Sand',cost:1,def:0},f:{n:'Mangrove forest',cost:2,def:3},
+ h:{n:'Hill',cost:2,def:2,atk:2},'~':{n:'Sea',cost:99,def:0},v:{n:'Village',cost:1,def:2},L:{n:'Lighthouse',cost:1,def:3},'=':{n:'Bridge',cost:1,def:0}};
+// five hand-built isles; strings are terrain rows
+const ISLES=[
+{name:'1 · Sago Shoal',obj:'Rout the Ashen Corsairs',reward:90,map:[
+'....ff....~~..','..f....h..~~s.','.....v....~s..','.h....ff..==..','L....f....ss..',
+'....h....f....','..v....ff...h.','....s......f..','.f....h....v..','....ff....s...'],
+ foes:[['raider',10,4],['raider',11,6],['cross',12,3],['raider',9,7]]},
+{name:'2 · Clove Crossing',obj:'Hold the bridge — rout the corsairs',reward:120,map:[
+'~~....ff...h..','~~..f....v....','~===....ff..s.','~~..h.......s.','L...ff..h..v..',
+'....v....ff...','..h....~~==~..','....f..~~..~~.','.v....h...f...','....ff....s...'],
+ foes:[['raider',9,3],['cross',12,2],['brute',10,5],['raider',11,7],['hexer',13,4]]},
+{name:'3 · Nutmeg Terraces',obj:'Defeat the Tar Brute & his crew',reward:150,map:[
+'..hh..ff...v..','.h..h....f....','....v..hh...s.','..f.....h..f..','L....ff.....h.',
+'...h....v..f..','..f..hh.......','.v.....f...h..','....ff....v...','..h.....f.....'],
+ foes:[['brute',11,4],['raider',9,2],['raider',10,7],['cross',13,1],['cross',12,8],['hexer',13,5]]},
+{name:'4 · Pepper Narrows',obj:'Survive the narrows — rout them all',reward:190,map:[
+'~~~~..ff..~~~~','~~~...v....~~~','~~..h....f..~~','~...ff..h....~','L..v......v..~',
+'~....h..ff...~','~~..f.....h~~.','~~~...v...~~~.','~~~~..ff~~~~..','....s....s....'],
+ foes:[['raider',8,3],['raider',9,6],['cross',11,2],['hexer',12,5],['brute',10,4],['raider',8,7],['cross',11,8]]},
+{name:'5 · Cinder Anchorage',obj:'Defeat Captain Cinder 👑',reward:300,map:[
+'..ff...hh..v..','.f....v....f..','....h....ff...','..v....h......','L...ff....hh..',
+'....h....v....','..f.....ff..h.','.....v........','.h....ff...v..','....ff....s...'],
+ foes:[['captain',12,4],['brute',10,3],['brute',10,6],['hexer',13,2],['hexer',13,7],['cross',11,1],['raider',9,5],['raider',9,8]]},
+];
+const ROSTER=[['warden','Sari'],['lancer','Bimo'],['archer','Laras'],['tide','Nila'],['sage','Raka'],['scout','Dewi']];
+const START=[[1,4],[2,3],[1,6],[2,5],[1,2],[2,7]];
+let G=null; // game state
+function mkUnit(cls,x,y,side,name,lv){const c=CLASSES[cls];return{cls,x,y,side,name:name||c.name,lv:lv||1,
+ hp:c.hp+(lv? (lv-1)*4:0),maxhp:c.hp+(lv?(lv-1)*4:0),atk:c.atk+(lv?(lv-1)*2:0),def:c.def,mov:c.mov,
+ rng:c.rng,icon:c.icon,col:c.col,acted:false,moved:false,cd:0,shield:0,dodge:0,px:x,py:y,flash:0,dead:false};}
+function newGame(isle,gold,party){const I=ISLES[isle];
+ G={isle,gold,turn:1,phase:'player',sel:null,hover:null,moveTiles:new Map(),atkTiles:[],skillMode:false,
+ units:[],log:[],floaters:[],shots:[],banner:'',bannerT:0,over:false,party:party||null,kills:0,threat:false};
+ const roster=G.party||ROSTER.map(([c,n],i)=>({cls:c,name:n,lv:1}));
+ roster.forEach((p,i)=>G.units.push(mkUnit(p.cls,START[i][0],START[i][1],'player',p.name,p.lv)));
+ I.foes.forEach(([c,x,y])=>G.units.push(mkUnit(c,x,y,'foe')));
+ log(`🏝️ <b>${I.name}</b> — ${I.obj}.`,'gold');log('The Ashen Corsairs are burning the spice groves. Drive them off!');
+ select(G.units[0]);refresh();}
+function terrain(x,y){if(x<0||y<0||x>=COLS||y>=ROWS)return'~';return ISLES[G.isle].map[y][x];}
+function unitAt(x,y){return G.units.find(u=>!u.dead&&u.x===x&&u.y===y);}
+function alive(side){return G.units.filter(u=>!u.dead&&u.side===side);}
+function log(html,cls){G.log.unshift({html,cls:cls||''});G.log=G.log.slice(0,9);
+ $('log').innerHTML=G.log.map(l=>`<div class="${l.cls}">${l.html}</div>`).join('');}
+// ===== movement (Dijkstra over terrain costs) & combat maths =====
+function reach(u){const best=new Map([[key(u.x,u.y),0]]),prev=new Map(),q=[[0,u.x,u.y]];
+ while(q.length){q.sort((a,b)=>a[0]-b[0]);const[c,x,y]=q.shift();if(c>best.get(key(x,y)))continue;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,t=terrain(nx,ny),cost=TERRAIN[t].cost;
+   if(cost>50)continue;const occ=unitAt(nx,ny);if(occ&&occ.side!==u.side)continue;
+   const nc=c+cost;if(nc<=u.mov&&nc<(best.get(key(nx,ny))??99)){best.set(key(nx,ny),nc);prev.set(key(nx,ny),[x,y]);q.push([nc,nx,ny]);}}}
+ for(const k of[...best.keys()]){const[x,y]=k.split(',').map(Number);const o=unitAt(x,y);if(o&&o!==u)best.delete(k);}
+ return{best,prev};}
+function pathTo(prev,x,y){const p=[[x,y]];let k=key(x,y);while(prev.has(k)){const[a,b]=prev.get(k);p.unshift([a,b]);k=key(a,b);}return p;}
+function effDef(u){return u.def+TERRAIN[terrain(u.x,u.y)].def+(u.shield?6:0);}
+function effAtk(u){return u.atk+(TERRAIN[terrain(u.x,u.y)].atk||0);}
+function dmgCalc(a,d){const base=Math.max(1,effAtk(a)-effDef(d));return{lo:Math.max(1,base-2),hi:base+2,crit:clamp(10+(a.cls==='scout'?15:0),0,60)};}
+function inRange(a,x,y){const d=Math.abs(a.x-x)+Math.abs(a.y-y);return d>=a.rng[0]&&d<=a.rng[1];}
+function targetsOf(u){return alive(u.side==='player'?'foe':'player').filter(t=>inRange(u,t.x,t.y));}
+// threat zone: every tile any corsair could attack after moving (reach + weapon range)
+function threatTiles(){const out=new Set();
+ for(const f of alive('foe')){const{best}=reach(f);
+  for(const k of best.keys()){const[x,y]=k.split(',').map(Number);
+   for(let tx=0;tx<COLS;tx++)for(let ty=0;ty<ROWS;ty++){const d=Math.abs(tx-x)+Math.abs(ty-y);
+    if(d>=f.rng[0]&&d<=f.rng[1])out.add(key(tx,ty));}}}
+ return out;}
+function select(u){G.sel=u;G.skillMode=false;G.moveTiles=new Map();G.atkTiles=[];
+ if(u&&u.side==='player'&&G.phase==='player'&&!u.acted){if(!u.moved)G.moveTiles=reach(u).best;
+  G.atkTiles=targetsOf(u).map(t=>[t.x,t.y]);}
+ refresh();}
+function floater(x,y,text,col){G.floaters.push({x,y,text,col,t:0});}
+let AC=null,soundOn=true;
+function beep(f,d,type,g){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'triangle';o.frequency.value=f;
+ gn.gain.setValueAtTime(g||.08,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));
+ o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
+function strike(a,d,mult){ // returns damage dealt; handles dodge, crit, death, gold
+ if(d.dodge&&rnd()<.4){floater(d.x,d.y,'DODGED!','#bfefff');log(`💨 ${d.name} dodges ${a.name}!`);return 0;}
+ const c=dmgCalc(a,d);let dmg=Math.round(ri(c.lo,c.hi)*(mult||1));const crit=rnd()*100<c.crit;
+ if(crit)dmg=Math.round(dmg*1.6);d.hp-=dmg;d.flash=1;
+ floater(d.x,d.y,(crit?'CRIT ':'')+'-'+dmg,crit?'#ffd977':'#ff8a70');
+ G.shots.push({x1:a.px,y1:a.py,x2:d.x,y2:d.y,t:0,col:a.side==='player'?'#ffd977':'#ff6a5a'});
+ beep(crit?880:220,.18,'square',.06);
+ log(`${a.icon} ${a.name} hits ${d.icon} ${d.name} for <b>${dmg}</b>${crit?' (CRIT!)':''}.`,a.side==='player'?'good':'bad');
+ if(d.hp<=0){d.dead=true;floater(d.x,d.y,'💀','#fff');beep(110,.4,'sawtooth',.07);
+  if(d.side==='foe'){G.kills++;const g=d.cls==='captain'?120:d.cls==='brute'?35:18;G.gold+=g;
+   log(`💀 ${d.name} falls! <span class="gold">+${g} gold</span>`,'good');}
+  else log(`💀 ${d.name} has fallen!`,'bad');}
+ return dmg;}
+function afterAction(u){u.acted=true;u.moved=true;if(G.sel===u)select(u);refresh();checkEnd();}
+function attack(a,d){strike(a,d); // counterattack if defender survives and can reach
+ if(!d.dead&&inRange(d,a.x,a.y)){setTimeout(()=>{if(!a.dead&&!d.dead){strike(d,a,.7);refresh();checkEnd();}},420);}
+ afterAction(a);}
+function checkEnd(){if(G.over)return;const foes=alive('foe'),mine=alive('player');
+ const captain=G.units.find(u=>u.cls==='captain');
+ if(mine.length===0)return endGame(false);
+ if(foes.length===0||(captain&&captain.dead&&G.isle===4))return endGame(true);}
+function endGame(won){G.over=true;G.phase='over';const I=ISLES[G.isle];
+ if(won){G.gold+=I.reward;const stars=G.turn<=6?3:G.turn<=10?2:1;
+  G.party=alive('player').map(u=>({cls:u.cls,name:u.name,lv:u.lv}));
+  showPanel(`🏆 ${I.name} LIBERATED!`,`<div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+   <p>Routed in <b>${G.turn} turns</b> · ${G.kills} corsairs defeated · reward <b class="gold">+${I.reward} gold</b> (purse: ${G.gold}).<br>
+   ${G.isle<4?'Spend gold below, then sail to the next isle.':'The spice route is free. Captain Cinder sleeps with the fishes! 🐟'}</p>
+   <div class="row">${G.isle<4?`<button onclick="nextIsle()">⛵ Sail to ${ISLES[G.isle+1].name}</button>`:'<button onclick="restart()">🔁 New Campaign</button>'}
+   <button onclick="hidePanel()">👀 Admire the field</button></div>
+   <p style="font-size:13px;color:#9fd8d2">Tip: before sailing, use RECRUIT &amp; UPGRADE in the right panel — your party, levels and gold carry to the next isle.</p>`);beep(660,.3);setTimeout(()=>beep(880,.4),200);}
+ else showPanel('🌑 THE LIGHT GOES OUT',`<p>Your wardens have fallen on ${I.name}. The corsairs keep the groves… this time.</p>
+  <div class="row"><button onclick="retry()">↩️ Retry this isle</button><button onclick="restart()">🔁 New Campaign</button></div>`);
+ refresh();}
+function showPanel(t,html){$('panel').innerHTML=`<h2>${t}</h2>${html}`;$('overlay').style.display='grid';}
+function hidePanel(){$('overlay').style.display='none';}
+window.hidePanel=hidePanel;
+window.nextIsle=()=>{hidePanel();newGame(G.isle+1,G.gold,G.party);};
+window.retry=()=>{hidePanel();newGame(G.isle,Math.max(60,G.gold),G.party);};
+window.restart=()=>{hidePanel();newGame(0,120,null);};
+// ===== skills =====
+function skillTiles(u){const out=[];const R=u.cls==='scout'?4:4;
+ for(let x=0;x<COLS;x++)for(let y=0;y<ROWS;y++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);
+  if(u.cls==='warden'&&d===0)out.push([x,y]);
+  else if((u.cls==='archer'||u.cls==='sage')&&d>=2&&d<=4)out.push([x,y]);
+  else if(u.cls==='tide'&&d<=3&&unitAt(x,y)&&unitAt(x,y).side==='player')out.push([x,y]);
+  else if(u.cls==='scout'&&d>=1&&d<=4&&TERRAIN[terrain(x,y)].cost<50&&!unitAt(x,y))out.push([x,y]);
+  else if(u.cls==='lancer'&&d>=2&&d<=4&&unitAt(x,y)&&unitAt(x,y).side==='foe')out.push([x,y]);}
+ return out;}
+function useSkill(u,x,y){const c=CLASSES[u.cls];u.cd=c.cd;G.skillMode=false;
+ if(u.cls==='warden'){alive('player').filter(a=>dist(a,u)<=1).forEach(a=>{a.shield=1;floater(a.x,a.y,'🛡️+6','#bfefff');});
+  log(`🛡️ ${u.name} raises the <b>Shieldwall</b>!`,'good');beep(392,.25);}
+ else if(u.cls==='tide'){const t=unitAt(x,y);t.hp=Math.min(t.maxhp,t.hp+14);floater(x,y,'+14','#8df0a8');
+  log(`🌊 ${u.name} mends ${t.name} for 14.`,'good');beep(523,.25,'sine');}
+ else if(u.cls==='scout'){u.x=x;u.y=y;u.px=x;u.py=y;u.dodge=1;floater(x,y,'💨','#e6d34d');
+  log(`🗡️ ${u.name} smoke-dashes away!`,'good');beep(740,.15);}
+ else if(u.cls==='lancer'){const t=unitAt(x,y);const dx=Math.sign(t.x-u.x),dy=Math.sign(t.y-u.y);
+  const bx=t.x-dx,by=t.y-dy;if(!unitAt(bx,by)&&TERRAIN[terrain(bx,by)].cost<50){u.x=bx;u.y=by;u.px=bx;u.py=by;}
+  strike(u,t,1.25);const behind=unitAt(t.x+dx,t.y+dy);
+  if(behind&&behind.side==='foe')strike(u,behind,.8);
+  log(`🔱 ${u.name}'s <b>Piercing Charge</b>!`,'good');}
+ else{const mult=u.cls==='sage'?1.35:.85;let hit=0; // volley / meteor 3x3
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const t=unitAt(x+i,y+j);
+   floater(x+i,y+j,u.cls==='sage'?'🔥':'🏹','#ffb36b');
+   if(t&&t.side==='foe'){strike(u,t,mult);hit++;}}
+  log(`${u.icon} ${u.name}'s <b>${c.skill}</b> hits ${hit} foe${hit===1?'':'s'}!`,'good');beep(160,.35,'sawtooth',.08);}
+ afterAction(u);}
+// ===== enemy AI: advance on nearest warden, prefer kills & soft targets =====
+function enemyTurn(){G.phase='enemy';G.banner='⚔️ CORSAIR TURN';G.bannerT=90;select(null);refresh();
+ const foes=alive('foe');let i=0;
+ const step=()=>{if(G.over)return;if(i>=foes.length)return startPlayerTurn();
+  const u=foes[i++];if(u.dead)return step();
+  const targets=alive('player');if(!targets.length)return checkEnd();
+  // move: reachable tile minimising distance to best target, favouring cover
+  const{best,prev}=reach(u);let bx=u.x,by=u.y,bs=1e9;
+  for(const k of best.keys()){const[x,y]=k.split(',').map(Number);
+   const d=Math.min(...targets.map(t=>Math.abs(x-t.x)+Math.abs(y-t.y)));
+   const inR=targets.some(t=>{const dd=Math.abs(x-t.x)+Math.abs(y-t.y);return dd>=u.rng[0]&&dd<=u.rng[1];});
+   const s=(inR?-100:0)+d*3-TERRAIN[terrain(x,y)].def*1.5+rnd();
+   if(s<bs){bs=s;bx=x;by=y;}}
+  const path=pathTo(prev,bx,by);animateMove(u,path,()=>{
+   const inR=targetsOf(u).sort((a,b)=>(a.hp)-(b.hp));
+   if(inR.length){const t=inR.find(t=>dmgCalc(u,t).hi>=t.hp)||inR[0];strike(u,t);}
+   refresh();checkEnd();setTimeout(step,290);});};
+ setTimeout(step,480);}
+function startPlayerTurn(){G.turn++;G.phase='player';G.banner='☀️ TURN '+G.turn;G.bannerT=80;
+ alive('player').forEach(u=>{u.acted=false;u.moved=false;u.shield=0;u.dodge=0;if(u.cd>0)u.cd--;
+  const t=terrain(u.x,u.y);if(t==='v'){G.gold+=15;floater(u.x,u.y,'+15🪙','#ffd977');log(`🏘️ ${u.name} collects village tribute +15 gold.`,'gold');}
+  if(t==='L'&&u.hp<u.maxhp){u.hp=Math.min(u.maxhp,u.hp+6);floater(u.x,u.y,'+6','#8df0a8');}});
+ log(`☀️ <b>Turn ${G.turn}</b> — your move, Warden.`);beep(587,.15);
+ const first=alive('player')[0];if(first)select(first);refresh();}
+let moving=null;
+function animateMove(u,path,done){if(path.length<2){u.x=path[0][0];u.y=path[0][1];return done&&done();}
+ moving={u,path,i:1,t:0,done};u.x=path[path.length-1][0];u.y=path[path.length-1][1];beep(330,.08,'sine',.03);}
+// ===== input =====
+function tileAtEvent(e){const r=cv.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)/T),y=Math.floor((e.clientY-r.top-OY)/T);
+ return(x>=0&&x<COLS&&y>=0&&y<ROWS)?{x,y}:null;}
+cv.addEventListener('mousemove',e=>{G.hover=tileAtEvent(e);refreshForecast();});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(G.sel)select(G.sel);});
+cv.addEventListener('click',e=>{if(G.phase!=='player'||G.over||moving)return;const t=tileAtEvent(e);if(!t)return;
+ const u=G.sel,occ=unitAt(t.x,t.y);
+ if(u&&G.skillMode&&skillTiles(u).some(([x,y])=>x===t.x&&y===t.y))return useSkill(u,t.x,t.y);
+ if(occ&&occ.side==='player')return select(occ);
+ if(u&&!u.acted&&occ&&occ.side==='foe'&&inRange(u,t.x,t.y))return attack(u,occ);
+ if(u&&!u.acted&&!u.moved&&G.moveTiles.has(key(t.x,t.y))){
+  const{prev}=reach(u);u.moved=true;animateMove(u,pathTo(prev,t.x,t.y),()=>{select(u);refresh();});
+  G.moveTiles=new Map();return refresh();}
+ if(occ)select(occ);});
+document.addEventListener('keydown',e=>{if(G.phase!=='player')return;
+ if(e.key==='Escape'&&G.sel)select(G.sel);
+ else if(e.key==='e'||e.key==='E')endTurn();
+ else if(e.key==='Tab'){e.preventDefault();const ps=alive('player').filter(u=>!u.acted);
+  if(ps.length)select(ps[(ps.indexOf(G.sel)+1)%ps.length]);}
+ else if(e.key==='1')armSkill();
+ else if(e.key==='d'||e.key==='D')toggleThreat();});
+function toggleThreat(){G.threat=!G.threat;$('threatBtn').textContent=G.threat?'⚠️ Threat ON':'⚠️ Threat';
+ if(G.threat)log('⚠️ Threat zone shown: corsairs can strike the hatched tiles.');refresh();}
+$('threatBtn').onclick=toggleThreat;
+function armSkill(){const u=G.sel;if(!u||u.acted||u.cd>0)return;G.skillMode=!G.skillMode;refresh();}
+function endTurn(){if(G.phase!=='player'||G.over)return;alive('player').forEach(u=>u.acted=true);enemyTurn();}
+$('endBtn').onclick=endTurn;
+$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊 Sound':'🔇 Muted';};
+$('helpBtn').onclick=()=>showPanel('📖 HOW TO PLAY',`<p><b>Click a warden</b> — blue tiles show movement (forest/hills cost 2), red rings show attack range.
+ Click a blue tile to move, then a ringed foe to attack. Foes counterattack if they can reach you!</p>
+ <p>🌲 Forest +3 DEF · ⛰️ Hill +2 DEF/+2 ATK · 🏘️ Village +15 gold/turn · 🗼 Lighthouse heals &amp; recruits.<br>
+ Each warden has a <b>skill</b> with a cooldown. Spend gold to <b>recruit</b> or <b>level up</b> (right panel).
+ Liberate all <b>5 isles</b> and defeat <b>Captain Cinder</b>!</p>
+ <div class="row"><button onclick="hidePanel()">⚔️ To battle!</button></div>`);
+// ===== HUD refresh =====
+function refresh(){const I=ISLES[G.isle];
+ $('islePill').textContent='🏝️ '+I.name;$('goldPill').innerHTML='🪙 <b>'+G.gold+'</b> gold';
+ $('turnPill').innerHTML=G.phase==='enemy'?'🌑 Turn <b>'+G.turn+'</b> · Corsairs!':'☀️ Turn <b>'+G.turn+'</b> · Your move';
+ $('objective').textContent='🎯 '+I.obj+' · foes: '+alive('foe').length;
+ $('endBtn').disabled=G.phase!=='player'||G.over;
+ const u=G.sel;
+ if(u){const c=CLASSES[u.cls];$('selName').textContent=`${u.icon} ${u.name} · Lv${u.lv} ${c.name}`;
+  $('hpFill').style.width=(100*u.hp/u.maxhp)+'%';
+  $('selStats').innerHTML=`<span>❤️ <b>${u.hp}/${u.maxhp}</b></span><span>⚔️ ATK <b>${effAtk(u)}</b></span><span>🛡️ DEF <b>${effDef(u)}</b></span><span>👣 MOV <b>${u.mov}</b></span><span>🎯 RNG <b>${u.rng[0]}–${u.rng[1]}</b></span><span>📍 ${TERRAIN[terrain(u.x,u.y)].n}</span>${u.acted?'<span>✔ acted</span>':''}`;
+  $('skills').innerHTML=u.side==='player'?`<button id="skillBtn" ${u.cd>0||u.acted?'disabled':''}>${G.skillMode?'🎯 Pick a tile…':'✨ '+c.skill}${u.cd>0?' (cd '+u.cd+')':''}<br><small>${c.desc}</small></button>
+   <button id="waitBtn" ${u.acted?'disabled':''}>⏳ Wait<br><small>end this warden</small></button>`:'<button disabled>🌑 Corsair — no skills</button>';
+  const sb=$('skillBtn');if(sb)sb.onclick=armSkill;
+  const wb=$('waitBtn');if(wb)wb.onclick=()=>afterAction(u);
+ }else{$('selName').textContent='—';$('selStats').innerHTML='';$('skills').innerHTML='';}
+ $('order').innerHTML=G.units.filter(x=>!x.dead).sort((a,b)=>(a.side===b.side?0:a.side==='player'?-1:1))
+  .map(x=>`<div class="face ${x.side==='foe'?'foe':''} ${x.acted?'done':''} ${x===G.sel?'now':''}" title="${x.name} ${x.hp}HP">${x.icon}</div>`).join('');
+ $('campaign').innerHTML=ISLES.map((s,i)=>`${i?'<span class="link">⛵</span>':''}<div class="node ${i===G.isle?'on':i<G.isle?'won':''}">${i<G.isle?'✔':i===G.isle?'⚔️':'🔒'}<br>${s.name.split('· ')[1]}</div>`).join('');
+ const canRecruit=alive('player').length<8&&!unitAt(0,4);
+ $('shop').innerHTML=`<button id="recBtn" ${G.gold<80||!canRecruit?'disabled':''}>➕ Recruit warden<br>80🪙 (at 🗼)</button>
+  <button id="upBtn" ${!u||u.side!=='player'||G.gold<60?'disabled':''}>⬆️ Level up ${u&&u.side==='player'?u.name:''}<br>60🪙 +4HP +2ATK</button>`;
+ const rb=$('recBtn');if(rb)rb.onclick=()=>{G.gold-=80;const pool=['archer','lancer','scout','tide','sage','warden'];
+  const cls=pool[alive('player').length%pool.length];const nu=mkUnit(cls,0,4,'player','Recruit '+(alive('player').length+1));
+  G.units.push(nu);log(`➕ ${nu.icon} ${nu.name} (${CLASSES[cls].name}) joins at the lighthouse!`,'good');select(nu);};
+ const ub=$('upBtn');if(ub)ub.onclick=()=>{G.gold-=60;u.lv++;u.maxhp+=4;u.hp+=4;u.atk+=2;
+  floater(u.x,u.y,'LEVEL UP!','#ffd977');log(`⬆️ ${u.name} reaches Lv${u.lv}!`,'good');beep(784,.3);refresh();};
+ refreshForecast();}
+function refreshForecast(){const u=G.sel,h=G.hover;if(!u||!h)return;const t=unitAt(h.x,h.y);
+ if(t&&t.side==='foe'&&u.side==='player'){const c=dmgCalc(u,t);const can=inRange(u,t.x,t.y);
+  const counter=t.hp>c.hi&&inRange(t,u.x,u.y)?dmgCalc(t,u):null;
+  $('forecast').innerHTML=`${u.icon} <b>${u.name}</b> → ${t.icon} <b>${t.name}</b> (❤️${t.hp}/${t.maxhp}, 🛡️${effDef(t)} on ${TERRAIN[terrain(t.x,t.y)].n})<br>
+  ${can?`Damage <b>${c.lo}–${c.hi}</b> · crit ${c.crit}%${c.hi>=t.hp?' · <b>LETHAL ☠️</b>':''}${counter?` · counter <b>${Math.round(counter.lo*.7)}–${Math.round(counter.hi*.7)}</b>`:' · no counter'}`
+       :'Out of range — move into the red ring first.'}`;}
+ else if(t){$('forecast').innerHTML=`${t.icon} <b>${t.name}</b> · ${CLASSES[t.cls].name} · ❤️${t.hp}/${t.maxhp} ⚔️${effAtk(t)} 🛡️${effDef(t)} 👣${t.mov} 🎯${t.rng[0]}–${t.rng[1]}<br>Standing on ${TERRAIN[terrain(t.x,t.y)].n}.`;}
+ else $('forecast').innerHTML=`📍 ${TERRAIN[terrain(h.x,h.y)].n}${TERRAIN[terrain(h.x,h.y)].def?' · +'+TERRAIN[terrain(h.x,h.y)].def+' DEF':''}${terrain(h.x,h.y)==='h'?' · +2 ATK':''} — blue = move, red ring = attack range.`;}
+// ===== canvas rendering: procedural archipelago =====
+function hash(x,y){let h=(x*374761393+y*668265263)^seed;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295;}
+let frame=0;
+function tileXY(x,y){return[OX+x*T,OY+y*T];}
+function drawTile(x,y){const[px,py]=tileXY(x,y),t=terrain(x,y),h=hash(x,y);
+ const base={'.':h>.5?'#7fae4c':'#74a344',s:'#e3c98a',f:'#4e7d3a',h:'#9a8a5e','~':'#14607a',v:'#b08a55',L:'#8a7a5e','=':'#a67c52'}[t];
+ ctx.fillStyle=base;ctx.fillRect(px,py,T,T);
+ ctx.strokeStyle='rgba(20,40,20,.18)';ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+ if(t==='~'){ctx.strokeStyle='rgba(180,240,255,.55)';ctx.lineWidth=2;ctx.beginPath();
+  for(let i=0;i<3;i++){const wy=py+14+i*18+Math.sin(frame/28+x+i)*2;
+   ctx.moveTo(px+6,wy);ctx.quadraticCurveTo(px+T/2,wy-5,px+T-6,wy);}ctx.stroke();}
+ if(t==='.'||t==='s'){ctx.fillStyle=t==='.'?'#c94f38':'#c9a45e'; // spice bushes / shells
+  for(let i=0;i<4;i++){const bx=px+8+hash(x*9+i,y)*46,by=py+10+hash(x,y*7+i)*42;
+   ctx.beginPath();ctx.arc(bx,by,t==='.'?3.4:2.2,0,7);ctx.fill();}}
+ if(t==='f'){for(let i=0;i<3;i++){const bx=px+14+i*17+(h*6-3),by=py+44-(i%2)*8;
+   ctx.fillStyle='#5b3a22';ctx.fillRect(bx-2,by-12,4,14);
+   ctx.fillStyle=i?'#2e6b34':'#37914a';ctx.beginPath();ctx.arc(bx,by-20,13,0,7);ctx.fill();
+   ctx.fillStyle='#57b368';ctx.beginPath();ctx.arc(bx-4,by-25,8,0,7);ctx.fill();}}
+ if(t==='h'){ctx.fillStyle='#7d6f4c';ctx.beginPath();ctx.moveTo(px+6,py+52);ctx.lineTo(px+31,py+12);ctx.lineTo(px+56,py+52);ctx.fill();
+  ctx.fillStyle='#e8e2cc';ctx.beginPath();ctx.moveTo(px+24,py+24);ctx.lineTo(px+31,py+12);ctx.lineTo(px+38,py+24);ctx.fill();}
+ if(t==='v'){ctx.fillStyle='#8a5a34';ctx.fillRect(px+12,py+28,38,24);ctx.fillStyle='#c94f38';
+  ctx.beginPath();ctx.moveTo(px+8,py+30);ctx.lineTo(px+31,py+12);ctx.lineTo(px+54,py+30);ctx.fill();
+  ctx.fillStyle='#ffd977';ctx.fillRect(px+26,py+38,10,14);}
+ if(t==='='){ctx.strokeStyle='#6d4a28';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();
+   ctx.moveTo(px+4,py+8+i*12);ctx.lineTo(px+T-4,py+8+i*12);ctx.stroke();}}
+ if(t==='L'){ctx.fillStyle='#f3e9d2';ctx.beginPath();ctx.moveTo(px+22,py+56);ctx.lineTo(px+27,py+16);ctx.lineTo(px+37,py+16);ctx.lineTo(px+42,py+56);ctx.fill();
+  ctx.fillStyle='#c94f38';ctx.fillRect(px+25,py+30,14,8);ctx.fillRect(px+24,py+44,16,8);
+  const glow=ctx.createRadialGradient(px+32,py+12,2,px+32,py+12,34);
+  glow.addColorStop(0,'rgba(255,217,119,.95)');glow.addColorStop(1,'rgba(255,217,119,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(px+32,py+12,34,0,7);ctx.fill();
+  ctx.fillStyle='#ffd977';ctx.beginPath();ctx.arc(px+32,py+12,6,0,7);ctx.fill();}}
+function drawUnit(u){const px=OX+u.px*T+T/2,py=OY+u.py*T+T/2+Math.sin(frame/22+u.x)*1.6;
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(px,py+22,17,6,0,0,7);ctx.fill();
+ if(u===G.sel){ctx.strokeStyle='#ffd977';ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.lineDashOffset=-frame/3;
+  ctx.beginPath();ctx.arc(px,py+4,25,0,7);ctx.stroke();ctx.setLineDash([]);}
+ const g=ctx.createLinearGradient(px,py-24,px,py+24);g.addColorStop(0,u.col);g.addColorStop(1,'#222');
+ ctx.fillStyle=u.flash>0?'#fff':g;ctx.beginPath();ctx.arc(px,py,21,0,7);ctx.fill();
+ ctx.lineWidth=3;ctx.strokeStyle=u.side==='player'?'#ffd977':'#ff6a5a';ctx.stroke();
+ ctx.font='23px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(u.icon,px,py+1);
+ if(u.shield){ctx.font='15px serif';ctx.fillText('🛡️',px+18,py-16);}
+ if(u.acted&&u.side==='player'){ctx.fillStyle='rgba(10,20,30,.45)';ctx.beginPath();ctx.arc(px,py,21,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 15px Georgia';ctx.fillText('✔',px+15,py+15);}
+ // hp bar + level pips
+ ctx.fillStyle='#30160f';ctx.fillRect(px-20,py+24,40,7);
+ ctx.fillStyle=u.hp/u.maxhp>.45?'#57d977':u.hp/u.maxhp>.22?'#e8a33d':'#e04a3a';
+ ctx.fillRect(px-19,py+25,38*clamp(u.hp/u.maxhp,0,1),5);
+ ctx.fillStyle='#fff';ctx.font='bold 9px Georgia';ctx.fillText(u.hp+'',px,py+28);
+ if(u.side==='player'&&u.lv>1){ctx.fillStyle='#ffd977';ctx.font='bold 11px Georgia';ctx.fillText('Lv'+u.lv,px-16,py-18);}}
+function render(){frame++;
+ // sky strip
+ const sky=ctx.createLinearGradient(0,0,0,OY);sky.addColorStop(0,'#f7b267');sky.addColorStop(1,'#f4845f');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,868,OY);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(60,13,9,0,7);ctx.fill();
+ ctx.fillStyle='#5e2b16';ctx.font='bold 14px Georgia';ctx.textAlign='left';ctx.textBaseline='middle';
+ ctx.fillText('🌅 '+ISLES[G.isle].name+'   ·   '+alive('player').length+' wardens vs '+alive('foe').length+' corsairs',86,14);
+ ctx.textAlign='right';ctx.fillText('turn '+G.turn+' · '+(G.phase==='enemy'?'🌑 corsair phase':'☀️ warden phase'),856,14);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)drawTile(x,y);
+ if(G.threat&&G.phase==='player')for(const k of threatTiles()){const[x,y]=k.split(',').map(Number);
+  const[px,py]=tileXY(x,y);ctx.fillStyle='rgba(220,40,40,.30)';ctx.fillRect(px+1,py+1,T-2,T-2);
+  ctx.strokeStyle='rgba(255,90,70,.8)';ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(px+6,py+T-6);ctx.lineTo(px+T-6,py+6);ctx.stroke();}
+ // movement + skill + attack highlights
+ if(G.phase==='player'&&G.sel&&!G.sel.acted){
+  const tiles=G.skillMode?skillTiles(G.sel):[...G.moveTiles.keys()].map(k=>k.split(',').map(Number));
+  for(const[x,y]of tiles){const[px,py]=tileXY(x,y);
+   ctx.fillStyle=G.skillMode?'rgba(255,150,60,.45)':'rgba(70,170,255,.42)';ctx.fillRect(px+2,py+2,T-4,T-4);
+   ctx.strokeStyle=G.skillMode?'#ffb36b':'#8fd4ff';ctx.lineWidth=2;ctx.strokeRect(px+3,py+3,T-6,T-6);}
+  if(!G.skillMode)for(const[x,y]of G.atkTiles){const[px,py]=tileXY(x,y);
+   ctx.strokeStyle='#ff4a3a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(px+T/2,py+T/2,27+Math.sin(frame/9)*2,0,7);ctx.stroke();
+   ctx.fillStyle='#ff4a3a';ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillText('⚔',px+T/2,py+12);}}
+ if(G.hover){const[px,py]=tileXY(G.hover.x,G.hover.y);ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.strokeRect(px+2,py+2,T-4,T-4);}
+ // projectiles
+ G.shots=G.shots.filter(s=>s.t<1);for(const s of G.shots){s.t+=.09;
+  const x=OX+(s.x1+(s.x2-s.x1)*s.t)*T+T/2,y=OY+(s.y1+(s.y2-s.y1)*s.t)*T+T/2-Math.sin(s.t*Math.PI)*26;
+  ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();}
+ [...G.units].filter(u=>!u.dead).sort((a,b)=>a.py-b.py).forEach(u=>{if(u.flash>0)u.flash-=.06;drawUnit(u);});
+ // floaters
+ G.floaters=G.floaters.filter(f=>f.t<70);for(const f of G.floaters){f.t++;
+  ctx.font='bold 19px Georgia';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';
+  const x=OX+f.x*T+T/2,y=OY+f.y*T+16-f.t*.7;ctx.strokeText(f.text,x,y);ctx.fillStyle=f.col;ctx.fillText(f.text,x,y);}
+ if(moving){const m=moving;m.t+=.26;const[a,b]=[m.path[m.i-1],m.path[m.i]];
+  m.u.px=a[0]+(b[0]-a[0])*Math.min(1,m.t);m.u.py=a[1]+(b[1]-a[1])*Math.min(1,m.t);
+  if(m.t>=1){m.t=0;m.i++;if(m.i>=m.path.length){m.u.px=m.u.x;m.u.py=m.u.y;moving=null;m.done&&m.done();}}}
+ if(G.bannerT>0){G.bannerT--;ctx.fillStyle='rgba(8,24,36,'+Math.min(.72,G.bannerT/60)+')';
+  ctx.fillRect(0,300,868,74);ctx.fillStyle='#ffd977';ctx.font='bold 42px Georgia';ctx.textAlign='center';
+  ctx.fillText(G.banner,434,340);}
+ requestAnimationFrame(render);}
+// ===== boot + screenshot staging (?shot=cover|play|boss|win) =====
+const shot=new URLSearchParams(location.search).get('shot');
+function place(u,x,y,hp){u.x=x;u.y=y;u.px=x;u.py=y;if(hp)u.hp=hp;}
+if(shot==='cover'){newGame(1,165,null);G.turn=4;const p=alive('player'),f=alive('foe');
+ place(p[0],5,4,27);place(p[1],6,6,22);place(p[2],6,4,19);place(p[3],4,6,24);place(p[4],5,2,16);place(p[5],7,7,21);
+ place(f[0],8,4,14);place(f[1],10,2,20);place(f[2],9,6,31);place(f[3],11,7,18);place(f[4],12,4,21);
+ p[0].shield=1;p[4].cd=2;p[1].lv=2;p[1].maxhp+=4;p[2].lv=3;p[2].maxhp+=8;p[2].hp=24;
+ log('🏹 Laras hits 🎯 Ashen Crossbow for <b>11</b>.','good');
+ log('🪓 Ashen Raider hits 🛡️ Sari for <b>4</b> (forest cover!).','bad');
+ log('🏘️ Nila collects village tribute +15 gold.','gold');
+ log('🔥 Raka\'s <b>Meteor</b> hits 2 foes!','good');
+ floater(8,4,'-11','#ff8a70');floater(5,4,'🛡️+6','#bfefff');
+ select(p[2]);G.hover={x:8,y:4};refresh();}
+else if(shot==='boss'){newGame(4,240,null);G.turn=7;const p=alive('player'),f=alive('foe');
+ p.forEach((u,i)=>{u.lv=3;u.maxhp+=8;u.hp=u.maxhp-6;u.atk+=4;});
+ place(p[0],8,4);place(p[1],8,6);place(p[2],7,3);place(p[3],6,5);place(p[4],7,6);place(p[5],9,7);
+ log('👑 <b>CAPTAIN CINDER</b> laughs from the anchorage…','bad');
+ log('🌊 Nila mends Sari for 14.','good');
+ select(p[4]);G.hover={x:12,y:4};G.threat=true;$('threatBtn').textContent='⚠️ Threat ON';
+ log('⚠️ Threat zone shown: corsairs can strike the hatched tiles.');
+ G.banner='⚔️ DEFEAT CAPTAIN CINDER';G.bannerT=9999;refresh();}
+else if(shot==='win'){newGame(1,285,null);G.turn=6;G.kills=5;alive('foe').forEach(u=>u.dead=true);
+ const p=alive('player');place(p[0],7,4);place(p[1],8,5);place(p[2],6,3);endGame(true);}
+else{newGame(0,120,null);if(shot==='play'){const p=alive('player');place(p[1],5,4);select(p[1]);G.hover={x:10,y:4};refresh();}}
+render();
+window.__game={get G(){return G},select,attack,endTurn,useSkill,unitAt,alive,newGame};
+</script></body></html>
